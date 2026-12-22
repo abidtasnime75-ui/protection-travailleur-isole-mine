@@ -1,0 +1,368 @@
+[
+  {
+    "id": "tab_mine",
+    "type": "tab",
+    "label": "Mine - passerelle LoRa32",
+    "disabled": false,
+    "info": "Flux 1: port serie -> MQTT. Flux 2: MQTT -> InfluxDB. Flux 3: ordres vers le gadget."
+  },
+  {
+    "id": "serial_cfg",
+    "type": "serial-port",
+    "name": "",
+    "serialport": "COM3",
+    "serialbaud": "115200",
+    "databits": "8",
+    "parity": "none",
+    "stopbits": "1",
+    "waitfor": "",
+    "dtr": "none",
+    "rts": "none",
+    "cts": "none",
+    "dsr": "none",
+    "newline": "\\n",
+    "bin": "false",
+    "out": "char",
+    "addchar": "\\n",
+    "responsetimeout": "10000"
+  },
+  {
+    "id": "mqtt_broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto (Docker)",
+    "broker": "localhost",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "influx_cfg",
+    "type": "influxdb",
+    "hostname": "127.0.0.1",
+    "port": "8086",
+    "protocol": "http",
+    "database": "database",
+    "name": "InfluxDB mine",
+    "usetls": false,
+    "tls": "",
+    "influxdbVersion": "2.0",
+    "url": "http://localhost:8086",
+    "timeout": "10",
+    "rejectUnauthorized": true
+  },
+  {
+    "id": "c1",
+    "type": "comment",
+    "z": "tab_mine",
+    "x": 160,
+    "y": 40,
+    "name": "FLUX 1 : passerelle (port série) vers MQTT",
+    "info": ""
+  },
+  {
+    "id": "ser_in",
+    "type": "serial in",
+    "z": "tab_mine",
+    "x": 150,
+    "y": 100,
+    "name": "Passerelle LoRa32",
+    "serial": "serial_cfg",
+    "wires": [
+      [
+        "json1"
+      ]
+    ]
+  },
+  {
+    "id": "json1",
+    "type": "json",
+    "z": "tab_mine",
+    "x": 330,
+    "y": 100,
+    "name": "",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "wires": [
+      [
+        "sw1",
+        "dbg1"
+      ]
+    ]
+  },
+  {
+    "id": "dbg1",
+    "type": "debug",
+    "z": "tab_mine",
+    "x": 520,
+    "y": 60,
+    "name": "Trames reçues",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "wires": []
+  },
+  {
+    "id": "sw1",
+    "type": "switch",
+    "z": "tab_mine",
+    "x": 500,
+    "y": 120,
+    "name": "Type de ligne",
+    "property": "payload.event",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "eq",
+        "v": "rx",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "gateway",
+        "vt": "str"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 2,
+    "wires": [
+      [
+        "fn_rx"
+      ],
+      [
+        "fn_gw"
+      ]
+    ]
+  },
+  {
+    "id": "fn_rx",
+    "type": "function",
+    "z": "tab_mine",
+    "x": 700,
+    "y": 100,
+    "name": "topic gadget",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "msg.topic = 'mine/gadget/' + msg.payload.id + '/data';\nreturn msg;",
+    "wires": [
+      [
+        "mqtt_out"
+      ]
+    ]
+  },
+  {
+    "id": "fn_gw",
+    "type": "function",
+    "z": "tab_mine",
+    "x": 700,
+    "y": 150,
+    "name": "topic statut",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "msg.topic = 'mine/system/status';\nreturn msg;",
+    "wires": [
+      [
+        "mqtt_out"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out",
+    "type": "mqtt out",
+    "z": "tab_mine",
+    "x": 900,
+    "y": 125,
+    "name": "Publier sur MQTT",
+    "topic": "",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt_broker",
+    "wires": []
+  },
+  {
+    "id": "inj",
+    "type": "inject",
+    "z": "tab_mine",
+    "x": 150,
+    "y": 170,
+    "name": "Trame de test (sans radio)",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{\"event\":\"rx\",\"type\":2,\"id\":1,\"seq\":1,\"zone\":2,\"gaz\":850,\"temp\":31,\"etat\":3,\"bat\":76,\"rssi\":-84,\"snr\":9.5}",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "wires": [
+      [
+        "json1"
+      ]
+    ]
+  },
+  {
+    "id": "c2",
+    "type": "comment",
+    "z": "tab_mine",
+    "x": 160,
+    "y": 260,
+    "name": "FLUX 2 : MQTT vers InfluxDB",
+    "info": ""
+  },
+  {
+    "id": "mqtt_in",
+    "type": "mqtt in",
+    "z": "tab_mine",
+    "x": 170,
+    "y": 320,
+    "name": "",
+    "topic": "mine/gadget/+/data",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "mqtt_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "wires": [
+      [
+        "fn_influx",
+        "dbg2"
+      ]
+    ]
+  },
+  {
+    "id": "dbg2",
+    "type": "debug",
+    "z": "tab_mine",
+    "x": 400,
+    "y": 280,
+    "name": "Reçu via MQTT",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "wires": []
+  },
+  {
+    "id": "fn_influx",
+    "type": "function",
+    "z": "tab_mine",
+    "x": 410,
+    "y": 340,
+    "name": "champs + étiquettes",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "const p = msg.payload;\nmsg.payload = [\n  { gaz: p.gaz, temp: p.temp, etat: p.etat, bat: p.bat, rssi: p.rssi, snr: p.snr, seq: p.seq },\n  { id: String(p.id), zone: String(p.zone) }\n];\nreturn msg;",
+    "wires": [
+      [
+        "influx_out"
+      ]
+    ]
+  },
+  {
+    "id": "influx_out",
+    "type": "influxdb out",
+    "z": "tab_mine",
+    "x": 640,
+    "y": 340,
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB (bucket mine)",
+    "measurement": "gadget",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "fst",
+    "bucket": "mine",
+    "wires": []
+  },
+  {
+    "id": "c3",
+    "type": "comment",
+    "z": "tab_mine",
+    "x": 160,
+    "y": 440,
+    "name": "FLUX 3 : ordres vers le gadget (à utiliser plus tard)",
+    "info": ""
+  },
+  {
+    "id": "mqtt_cmd",
+    "type": "mqtt in",
+    "z": "tab_mine",
+    "x": 170,
+    "y": 500,
+    "name": "",
+    "topic": "mine/gadget/+/cmd",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "mqtt_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "wires": [
+      [
+        "fn_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "fn_cmd",
+    "type": "function",
+    "z": "tab_mine",
+    "x": 400,
+    "y": 500,
+    "name": "CMD,id,code,seq",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "func": "const id = msg.topic.split('/')[2];\nmsg.payload = 'CMD,' + id + ',' + msg.payload.code + ',' + (msg.payload.seq || 1);\nreturn msg;",
+    "wires": [
+      [
+        "ser_out"
+      ]
+    ]
+  },
+  {
+    "id": "ser_out",
+    "type": "serial out",
+    "z": "tab_mine",
+    "x": 640,
+    "y": 500,
+    "name": "Ordres vers la passerelle",
+    "serial": "serial_cfg",
+    "wires": []
+  }
+]
